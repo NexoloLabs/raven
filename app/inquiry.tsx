@@ -2,31 +2,32 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { FormEvent, MouseEvent, ReactNode } from "react";
-import { org, serviceList } from "./data";
+import { org, serviceCategories, serviceList } from "./data";
 import type { Messenger } from "./data";
 import { Icon } from "./icons";
 
-type Intent = { serviceId?: string; workTitle?: string };
+type Intent = { serviceId?: string; categoryId?: string; workTitle?: string };
 type InquiryAction = (element: HTMLElement, intent?: Intent) => void;
 const InquiryContext = createContext<InquiryAction>(() => {});
+export function useInquiry() { return useContext(InquiryContext); }
 type FormState = { serviceId: string; task: string; contact: string };
 const empty: FormState = { serviceId: "", task: "", contact: "" };
 
 export function InquiryTrigger({ children = org.primaryLabel, className = "button button--lime", arrow = true, intent, id }: {
   children?: ReactNode; className?: string; arrow?: boolean; intent?: Intent; id?: string;
 }) {
-  const open = useContext(InquiryContext);
-  return <button id={id} type="button" className={className} aria-haspopup="dialog"
+  const open = useInquiry();
+  return <button id={id} type="button" className={className} aria-haspopup="dialog" aria-controls="inquiry-drawer"
     onClick={(event) => open(event.currentTarget, intent)}>
     <span>{children}</span>{arrow && <Icon name="arrow" className="button__icon" />}
   </button>;
 }
 
-const draftFor = (form: FormState, context: string) => {
+const draftFor = (form: FormState, context: string, category?: string) => {
   const service = serviceList.find((value) => value.id === form.serviceId)?.name;
   return [
     org.name + ". Обращение по проекту",
-    service ? "Услуга: " + service : "",
+    service ? "Услуга: " + service : category ? "Направление: " + category : "",
     context ? "Пример решения: " + context : "",
     "Задача: " + form.task.trim(),
     form.contact.trim() ? "Контакт для ответа: " + form.contact.trim() : "",
@@ -50,17 +51,23 @@ export function InquiryProvider({ children }: { children: ReactNode }) {
   const panel = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const taskField = useRef<HTMLTextAreaElement>(null);
+  const serviceField = useRef<HTMLSelectElement>(null);
+  const focusService = useRef(false);
   const draftField = useRef<HTMLTextAreaElement>(null);
   const statusHeading = useRef<HTMLHeadingElement>(null);
   const backDown = useRef(false);
   const [values, setValues] = useState<FormState>(empty);
   const [work, setWork] = useState("");
+  const [preferredCategory, setPreferredCategory] = useState("");
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<"form" | "draft">("form");
   const [validation, setValidation] = useState("");
   const [draft, setDraft] = useState("");
   const [platform, setPlatform] = useState<Messenger["id"] | null>(null);
   const [feedback, setFeedback] = useState("");
+  const category = serviceCategories.find((group) => group.id === preferredCategory);
+  const groups = category ? [category,...serviceCategories.filter((group)=>group.id!==category.id)] : serviceCategories;
+  const showCategory = category && (!values.serviceId || category.items.some((service) => service.id === values.serviceId));
 
   const start = useCallback<InquiryAction>((trigger, intent) => {
     opener.current = trigger;
@@ -68,7 +75,13 @@ export function InquiryProvider({ children }: { children: ReactNode }) {
     setValidation("");
     setFeedback("");
     setPlatform(null);
-    if (intent?.serviceId && serviceList.some((service) => service.id === intent.serviceId)) {
+    const group = serviceCategories.find((choice)=>choice.id===intent?.categoryId);
+    focusService.current = Boolean(group);
+    setPreferredCategory(group?.id ?? "");
+    if (group) {
+      setValues((previous)=>({...previous, serviceId: group.items.some(item=>item.id===previous.serviceId) ? previous.serviceId : ""}));
+      setWork("");
+    } else if (intent?.serviceId && serviceList.some((service) => service.id === intent.serviceId)) {
       setValues((previous) => ({ ...previous, serviceId: intent.serviceId! }));
       setWork("");
     } else if (intent?.workTitle) {
@@ -100,7 +113,10 @@ export function InquiryProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!open) return;
     if (step === "draft") statusHeading.current?.focus({preventScroll:true});
-    else taskField.current?.focus({preventScroll:true});
+    else if (focusService.current) {
+      focusService.current = false;
+      serviceField.current?.focus({preventScroll:true});
+    } else taskField.current?.focus({preventScroll:true});
   }, [open, step]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -112,7 +128,7 @@ export function InquiryProvider({ children }: { children: ReactNode }) {
     }
     setValidation("");
     setFeedback("");
-    setDraft(draftFor(values, work));
+    setDraft(draftFor(values, work, category?.label));
     setPlatform(null);
     setStep("draft");
   }
@@ -141,7 +157,7 @@ export function InquiryProvider({ children }: { children: ReactNode }) {
   return <InquiryContext.Provider value={start}>
     {children}
     <dialog
-      ref={panel} className="inquiry-drawer" aria-label="Обсудить проект"
+      ref={panel} id="inquiry-drawer" className="inquiry-drawer" aria-label="Обсудить проект"
       onCancel={(event) => { event.preventDefault(); setOpen(false); }}
       onPointerDown={(event) => {
         backDown.current = event.target === event.currentTarget && outside(event as unknown as MouseEvent<HTMLDialogElement>);
@@ -162,15 +178,18 @@ export function InquiryProvider({ children }: { children: ReactNode }) {
         </header>
         {step === "form" ? <form noValidate onSubmit={submit} className="inquiry-drawer__body">
           <p>Коротко опишите, что нужно запустить или изменить. Техническое задание не обязательно.</p>
+          {showCategory && <p className="drawer-context" id="request-category">Направление: {category.label}</p>}
           {work && <p className="drawer-context">Пример решения: {work}</p>}
           <div className="field">
             <label htmlFor="request-service">Услуга</label>
-            <select id="request-service" value={values.serviceId} onChange={(event) => {
+            <select id="request-service" ref={serviceField} aria-describedby={showCategory ? "request-category" : undefined} value={values.serviceId} onChange={(event) => {
               setValues({ ...values, serviceId: event.target.value });
               setWork("");
             }}>
-              <option value="">Пока не выбрана</option>
-              {serviceList.map((service) => <option value={service.id} key={service.id}>{service.name}</option>)}
+              <option value="">{category ? "Выберите услугу" : "Пока не выбрана"}</option>
+              {groups.map((group) => <optgroup key={group.id} label={group.label}>
+                {group.items.map((service)=><option value={service.id} key={service.id}>{service.name}</option>)}
+              </optgroup>)}
             </select>
           </div>
           <div className="field">

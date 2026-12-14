@@ -11,10 +11,10 @@ import AxeBuilder from "@axe-core/playwright";
 const root=process.env.QA_URL ?? "http://127.0.0.1:3737";
 const output=process.env.QA_OUT ?? "/tmp/raven-proof";
 const shots=process.env.QA_SHOTS!=="0";
-const profiles=[[1920,1080],[1440,900],[1366,768],[1280,720],[1024,768],[768,1024],[430,932],[390,844],[360,740],
+const profiles=[[1920,1080],[1536,864],[1440,900],[1366,768],[1280,720],[1024,768],[768,1024],[430,932],[390,844],[360,740],
   [1120,730],[1119,730],[961,760],[960,760],[761,900],[760,900],[759,900],[399,700],[400,700],[401,700],[1024,620],[844,390],
   [600,820],[601,820],[602,820],[899,900],[900,899],[900,900],[900,901],[901,900]];
-const target=new Set(profiles.slice(0,9).map(d=>d.join("x")));
+const target=new Set(profiles.slice(0,10).map(d=>d.join("x")));
 const requested=process.env.QA_PROFILES?.split(",")??[];
 const runs=profiles.filter(s=>!requested.length||requested.includes(s.join("x")));
 const data=[];
@@ -58,7 +58,7 @@ try {
       await page.screenshot({path:path.join(output,profile,name+".jpg"),quality:84,scale:"css",timeout:12000});
     }};
     const boxes=async()=>await page.evaluate(()=>{
-      const ss=[".site-header",".hero",".hero__digital",".hero__agency",".hero__mascot",".hero__h1",".hero__deck",".hero__actions",".hero__features"]
+      const ss=[".site-header",".hero",".hero__digital",".hero__agency",".hero__mascot",".hero__h1",".hero__actions",".hero__features"]
       const out={dims:[innerWidth,innerHeight],documentWidth:document.documentElement.scrollWidth,
         visualHeight:visualViewport?.height,scrollY,active:document.activeElement?.id,fonts:[...document.fonts].map(f=>[f.family,f.status])};
       for (const s of ss){const e=document.querySelector(s), b=e?.getBoundingClientRect(); if(b)out[s]=[b.x,b.y,b.width,b.height,b.right,b.bottom].map(n=>Number(n.toFixed(2)));}
@@ -88,7 +88,7 @@ try {
       const available=fitted.visualHeight||height;
       check(fitted.documentWidth<=width+1,"no initial document width overflow",fitted.documentWidth);
       check(fitted.scrollY===0,"initial y=0",fitted.scrollY);
-      if(needFit) for(const key of [".hero__digital",".hero__agency",".hero__mascot",".hero__h1",".hero__deck",".hero__actions",".hero__features"]){
+      if(needFit) for(const key of [".hero__digital",".hero__agency",".hero__mascot",".hero__h1",".hero__actions",".hero__features"]){
         const [x,y,w,h,r,b]=fitted[key];
         check(x>=-1&&y>=fitted[".site-header"][5]-1&&w>10&&h>8&&r<=width+1&&b<=available+1,"first viewport fit "+key,[x,y,w,h,r,b, available]);
       }
@@ -134,16 +134,18 @@ try {
       check(await page.locator(".category").count()===4,"catalog shows four directions");
       check(await prev.isDisabled(),"catalog back disabled initially");
       const heads=await page.locator(".category strong").allTextContents();
-      const other=page.locator(".category").nth(2);
-      await other.click();
-      check(await other.getAttribute("aria-pressed")==="true","direction exposes selected state");
-      const assigned=page.locator("#service-detail .service-link").first();
-      const label=await assigned.locator("span").innerText();
+      const assigned=page.locator(".category").nth(2);
+      const groupLabel=await assigned.locator("strong").innerText();
       await assigned.click();
-      check(await drawer.isVisible(),"service selection opens drawer");
-      check(await select.locator("option:checked").innerText()===label,"service copied into drawer");
+      check(await drawer.isVisible(),"category opens the single existing drawer");
+      const preferred=select.locator("optgroup").first();
+      check(await preferred.getAttribute("label")===groupLabel,"active category appears first in drawer",groupLabel);
+      const service=preferred.locator("option").first();
+      const label=await service.innerText();
       check(await select.locator("option").count()===33,"all real service options");
-      check(await task.evaluate(el=>document.activeElement===el),"open focus placed in task");
+      check(await select.evaluate(el=>document.activeElement===el),"open focus placed in service picker");
+      await select.selectOption(await service.getAttribute("value"));
+      check(await select.locator("option:checked").innerText()===label,"exact offer can be selected in drawer",label);
       const noMotion=await drawer.evaluate(e=>{ const cs=getComputedStyle(e);return [cs.animationName,cs.transitionDuration,...document.getAnimations().map(a=>a.playState)]});
       check(noMotion[0]==="none"&&noMotion[1]==="0s"&&noMotion.length===2,"drawer opens instant, no artistic motion",noMotion);
       check(await page.locator("html").evaluate(e=>e.classList.contains("dialog-lock")),"native modal locks background");
@@ -189,11 +191,9 @@ try {
       await save("14-catalog-second-set");
       await prev.click();
       check(JSON.stringify(await page.locator(".category strong").allTextContents())===JSON.stringify(heads),"catalog reversal exact");
-      const allServices=page.locator(".all-services");
-      await allServices.locator("summary").click();
-      check(await allServices.locator(".service-link:visible").count()===32,"all services 32 shown");
-      await save("15-catalog-expanded");
-      await allServices.locator("summary").click();
+      check(await page.locator("#services .all-services, #services .catalog__count, #service-detail, #services .catalog__nav").count()===0,"old visible selector, count and lower lists entirely removed");
+      check(await page.locator(".catalog__step").count()===2,"two vertical controls only");
+      check(await page.locator(".proof-screen > #reviews, .proof-screen > #process").count()===2,"shared reviews/process scene retains both anchors");
       const questions=page.locator(".faq__items details");
       for(const q of await questions.all()){
         await q.locator("summary").click();
@@ -263,7 +263,7 @@ try {
         await close.tap();
         check(!await drawer.isVisible(),"actual touch closes");
       }
-      check(await visibleTriggers.count()>7,"active functional triggers present");
+      check(await visibleTriggers.count()>=7,"active functional triggers present");
       check(file.outbound.length===0,"no network chat/send/tracking calls",file.outbound);
       if(profile==="1440x900"||profile==="390x844"){
         const storage=await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie]);

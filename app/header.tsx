@@ -1,12 +1,14 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { navigation, org } from "./data";
 import { Icon } from "./icons";
 import { InquiryTrigger } from "./inquiry";
 
-export function Wordmark({ onClick }: { onClick?: () => void }) {
+export function Wordmark({ onClick, mark = false }: { onClick?: () => void; mark?: boolean }) {
   return <a className="wordmark" href="#top" aria-label={org.name + " — начало страницы"} onClick={onClick}>
+    {mark && <Image className="wordmark__mark" src="/art/raven-mark.webp" alt="" width={176} height={176} loading="eager" unoptimized />}
     <span>{org.namePrimary}</span>{" "}<span>{org.nameAccent}</span>
   </a>;
 }
@@ -34,7 +36,7 @@ export function Header() {
   },[menu]);
   return <header className="site-header" data-scrolled={scrolled} data-menu-open={menu}>
     <div className="site-header__inner">
-      <Wordmark onClick={() => setMenu(false)} />
+      <Wordmark mark onClick={() => setMenu(false)} />
       <nav className="site-nav" aria-label="Основное меню">
         {navigation.map(([id,label]) => <a key={id} href={"#" + id}>{label}</a>)}
       </nav>

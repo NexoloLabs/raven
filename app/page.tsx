@@ -8,10 +8,10 @@ import { estimateFactors, faq, navigation, org, reviewFixtures, reviewRecords, s
 
 function Hero() {
   return <section id="top" className="scene hero" aria-labelledby="hero-title" data-scene="hero">
+    <Ribbon scene="hero"/>
     <div className="hero__canvas">
       <Art name="type-digital" className="hero__digital" sizes="(max-width: 760px) 72vw, 66vw" eager/>
       <Art name="type-agency" className="hero__agency" sizes="(max-width: 760px) 68vw, 61vw" eager/>
-      <Ribbon scene="hero"/>
       <div className="hero__mascot" data-object="hero-body">
         <div className="hero__assembly">
         <Art name="hero-shadow" className="pose-layer pose-shadow" sizes="(max-width: 760px) 74vw, 44vw" eager/>
@@ -24,7 +24,6 @@ function Hero() {
       <div className="hero__copy">
         <h1 className="a11y" id="hero-title">{org.title}</h1>
         <Art name="type-h1" className="hero__h1" sizes="(max-width: 760px) 86vw, 45vw" eager/>
-        <p className="hero__deck">{org.support}</p>
         <div className="hero__actions">
           <InquiryTrigger id="hero-action"/>
           <a className="button button--outline" href="#work">{org.examplesLabel}</a>
@@ -40,13 +39,13 @@ function Hero() {
 }
 
 function Services() {
-  return <section id="services" className="scene services" aria-labelledby="services-title" data-scene="services">
+  return <section id="services" className="scene scene-fit services" aria-labelledby="services-title" data-scene="services">
+    <Ribbon scene="services"/>
     <div className="frame services__stage">
       <h2 id="services-title" className="a11y">Наши услуги</h2>
       <Art name="type-services" className="services__title" sizes="(max-width: 760px) 89vw, 66vw"/>
       <div className="services__art">
         <WirePane/>
-        <Ribbon scene="services"/>
         <div className="services__pose" data-object="service-panda">
           <Art name="service-shadow" className="pose-layer pose-shadow" sizes="(max-width: 760px) 55vw, 48vw"/>
           <Art name="service-panda" className="pose-layer pose-subject" sizes="(max-width: 760px) 54vw, 50vw"/>
@@ -70,7 +69,7 @@ function Process() {
 }
 
 function Estimate() {
-  return <section id="estimate" className="scene estimate" aria-labelledby="estimate-title" data-scene="estimate">
+  return <section id="estimate" className="scene scene-fit estimate" aria-labelledby="estimate-title" data-scene="estimate">
     <div className="frame estimate__body">
       <div className="estimate__intro">
         <h2 className="quiet-title" id="estimate-title">Стоимость<br/>{" "}и сроки</h2>
@@ -88,7 +87,7 @@ function Estimate() {
 }
 
 function FAQ() {
-  return <section id="faq" className="scene faq" aria-labelledby="faq-title" data-scene="faq">
+  return <section id="faq" className="scene scene-fit faq" aria-labelledby="faq-title" data-scene="faq">
     <div className="frame faq__body">
       <h2 className="quiet-title" id="faq-title">Частые<br/>{" "}вопросы</h2>
       <div className="faq__items">
@@ -130,8 +129,10 @@ export default function Home() {
       <Hero/>
       <Services/>
       <WorkScene records={workRecords} examples={workFixtures}/>
-      <Reviews records={reviewRecords} examples={reviewFixtures}/>
-      <Process/>
+      <div className="scene scene-fit proof-screen" data-scene-group="reviews-process">
+        <Reviews records={reviewRecords} examples={reviewFixtures}/>
+        <Process/>
+      </div>
       <Estimate/>
       <FAQ/>
       <Contact/>

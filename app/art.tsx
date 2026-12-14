@@ -17,13 +17,13 @@ export function Art({ name, className = "", sizes = "(max-width: 760px) 90vw, 55
 
 const paths = {
   hero: { core: "M -28 40 C 51 149 206 151 352 148 C 531 145 635 118 720 87", thin: "M -20 11 C 37 112 112 137 251 146 C 429 155 596 139 720 112", wide: 16 },
-  services: { core: "M -18 278 C 130 272 227 260 316 230 C 476 177 598 114 716 -14", thin: "M 280 240 C 444 196 592 132 716 16", wide: 14 },
+  services: { core: "M -36 278 C 110 275 227 260 316 230 C 476 177 598 114 724 -24", thin: "M -33 271 C 123 274 230 254 320 224 C 477 176 591 134 718 16", wide: 14 },
   cta: { core: "M -34 150 C 106 54 246 100 347 121 C 461 145 559 116 721 62", thin: "M 3 138 C 129 65 235 96 346 118 C 500 144 613 88 722 47", wide: 15 },
 };
 export function Ribbon({ scene }: { scene: keyof typeof paths }) {
   const p = paths[scene];
-  return <div aria-hidden="true" className={"ribbon ribbon--" + scene} data-layer={"wave-" + scene}>
-    <svg viewBox={scene==="services" ? "0 0 682 284" : "0 0 682 180"} preserveAspectRatio="none">
+  return <div id={"wave-" + scene} aria-hidden="true" className={"ribbon ribbon--" + scene} data-layer={"wave-" + scene}>
+    <svg viewBox={scene==="services" ? "0 -32 682 345" : scene==="hero" ? "0 -18 682 210" : "0 0 682 180"} preserveAspectRatio="none">
       <defs>
         <linearGradient id={scene+"-wave"} x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="#02a968" stopOpacity=".38"/>

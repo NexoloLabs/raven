@@ -1,56 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { availableCollection, pageWindow } from "./collections";
-import { demoNote } from "./data";
 import type { Category } from "./data";
 import { Icon } from "./icons";
-import { InquiryTrigger } from "./inquiry";
+import { useInquiry } from "./inquiry";
 
+const capacity = 4;
+function Chevron() {
+  return <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 10 7l5.5 5.5"/></svg>;
+}
 export function Catalog({ records, examples }: { records: readonly Category[]; examples: readonly Category[] }) {
-  const all = availableCollection(records, examples, 4);
-  const [page, setPage] = useState(0);
-  const [chosen, setChosen] = useState<string | null>(null);
-  const { current, pages, items } = pageWindow(all, page, 4);
-  const selected = items.find((item) => item.id === chosen) ?? items[0];
-  const move = (offset: number) => {
-    const next = Math.min(pages - 1, Math.max(current + offset, 0));
-    if (next !== current) {setChosen(null);setPage(next);}
-  };
-  return <div className="catalog" data-collection="service-categories" data-count={all.length}>
-    <div className="catalog__choices">
-      {items.map((group) => <button
-        type="button" className="category" aria-pressed={selected?.id === group.id} aria-controls="service-detail"
-        key={group.id} data-category={group.id} onClick={() => setChosen(group.id)}>
+  const all=availableCollection(records,examples,capacity);
+  const [page,setPage]=useState(0);
+  const { current,pages,items }=pageWindow(all,page,capacity);
+  const open=useInquiry(), choicesId=useId(), first=useRef<HTMLButtonElement>(null), focusAfter=useRef(false);
+  useLayoutEffect(()=>{if(focusAfter.current){focusAfter.current=false;first.current?.focus({preventScroll:true});}},[current]);
+  function move(delta:number,keyboard:boolean){
+    const next=Math.max(0,Math.min(pages-1,current+delta));
+    if(next!==current){focusAfter.current=keyboard;setPage(next);}
+  }
+  return <div className="catalog" data-collection="service-categories" data-count={all.length} data-page={current+1}>
+    {pages>1&&<button type="button" className="catalog__step" data-direction="previous" aria-controls={choicesId} aria-label="Предыдущие направления" disabled={current===0} onClick={(event)=>move(-1,event.detail===0)}><Chevron/></button>}
+    <div className="catalog__choices" id={choicesId}>{items.map((group,i)=>{
+      const demo=group.status==="illustrative";
+      return <button type="button" className="category" aria-haspopup="dialog" aria-controls="inquiry-drawer" key={group.id} data-category={group.id} data-leading={i===0} ref={i===0?first:undefined}
+        onClick={(event)=>open(event.currentTarget,demo?{workTitle:group.label}:{categoryId:group.id})}>
         <Icon name={group.icon} className="category__icon"/>
-        <span className="category__text"><strong>{group.label}</strong><small>{group.detail}{group.status==="illustrative" ? " · Демо" : ""}</small></span>
-      </button>)}
-    </div>
-    {pages > 1 && <div className="catalog__nav" aria-label="Наборы направлений">
-      <button type="button" className="icon-button back-arrow" aria-label="Предыдущие направления" onClick={() => move(-1)} disabled={current === 0}><Icon name="arrow"/></button>
-      <span className="catalog__count" aria-live="polite">Набор {current + 1} из {pages}</span>
-      <button type="button" className="icon-button" aria-label="Следующие направления" onClick={() => move(1)} disabled={current === pages-1}><Icon name="arrow"/></button>
-    </div>}
-    {selected && <div id="service-detail" className="service-detail">
-      <h3>{selected.label}</h3>
-      <ul className="service-items">
-        {selected.items.map((service) => <li key={service.id}>
-          <InquiryTrigger className="text-link service-link" intent={selected.status==="verified" ? {serviceId:service.id} : {workTitle:service.name}}>
-            {service.name}
-          </InquiryTrigger>
-        </li>)}
-      </ul>
-      <p className="service-detail__help">Выбор услуги откроет обсуждение проекта.</p>
-    </div>}
-    {all.length > 0 && <details className="all-services">
-      <summary>Все услуги <Icon name="chevron"/></summary>
-      <div className="all-services__groups">{all.map((group) => <div key={group.id}>
-        <h3>{group.label}{group.status==="illustrative" && <small> · Демо</small>}</h3>
-        <ul className="service-items">
-          {group.items.map((service) => <li key={service.id}><InquiryTrigger className="text-link service-link" intent={group.status==="verified" ? {serviceId:service.id} : {workTitle:service.name}}>{service.name}</InquiryTrigger></li>)}
-        </ul>
-      </div>)}</div>
-    </details>}
-    {all.some((g) => g.status === "illustrative") && <p className="disclosure">{demoNote.services}</p>}
+        <span className="category__text"><strong>{group.label}</strong><small>{group.detail}{demo?" · Демо":""}</small></span>
+        <span className="a11y">Выбрать услугу</span>
+        <Icon name="chevron" className="category__next"/>
+      </button>;
+    })}</div>
+    {pages>1&&<button type="button" className="catalog__step" data-direction="next" aria-controls={choicesId} aria-label="Следующие направления" disabled={current===pages-1} onClick={(event)=>move(1,event.detail===0)}><Chevron/></button>}
+    {pages>1&&<span className="a11y" role="status">Направления {current*capacity+1}–{Math.min((current+1)*capacity,all.length)} из {all.length}</span>}
   </div>;
 }
