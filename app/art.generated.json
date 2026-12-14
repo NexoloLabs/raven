@@ -1,0 +1,131 @@
+{
+  "hero-shadow": {
+    "src": "/art/hero-shadow-tile.webp",
+    "width": 969,
+    "height": 96,
+    "tile": [
+      0.0,
+      92.25806,
+      100.0,
+      7.74194
+    ]
+  },
+  "hero-panda": {
+    "src": "/art/hero-panda.webp",
+    "width": 969,
+    "height": 1240
+  },
+  "hero-contact": {
+    "src": "/art/hero-contact-tile.webp",
+    "width": 627,
+    "height": 152,
+    "tile": [
+      27.14138,
+      67.98387,
+      64.70588,
+      12.25806
+    ]
+  },
+  "hero-laptop": {
+    "src": "/art/hero-laptop-tile.webp",
+    "width": 683,
+    "height": 347,
+    "tile": [
+      28.37977,
+      50.0,
+      70.48504,
+      27.98387
+    ]
+  },
+  "hero-grip": {
+    "src": "/art/hero-grip-tile.webp",
+    "width": 636,
+    "height": 118,
+    "tile": [
+      26.72859,
+      67.33871,
+      65.63467,
+      9.51613
+    ]
+  },
+  "service-panda": {
+    "src": "/art/service-panda.webp",
+    "width": 906,
+    "height": 1289
+  },
+  "service-shadow": {
+    "src": "/art/service-shadow.webp",
+    "width": 906,
+    "height": 1289
+  },
+  "work-panda": {
+    "src": "/art/work-panda.webp",
+    "width": 1068,
+    "height": 1080
+  },
+  "thinking-panda": {
+    "src": "/art/thinking-panda.webp",
+    "width": 710,
+    "height": 948
+  },
+  "thinking-shadow": {
+    "src": "/art/thinking-shadow.webp",
+    "width": 710,
+    "height": 948
+  },
+  "type-digital": {
+    "src": "/art/type-digital.webp",
+    "width": 1650,
+    "height": 562
+  },
+  "type-agency": {
+    "src": "/art/type-agency.webp",
+    "width": 1650,
+    "height": 424
+  },
+  "type-h1": {
+    "src": "/art/type-h1.webp",
+    "width": 1650,
+    "height": 312
+  },
+  "type-services": {
+    "src": "/art/type-services.webp",
+    "width": 1650,
+    "height": 649
+  },
+  "type-work": {
+    "src": "/art/type-work.webp",
+    "width": 1650,
+    "height": 615
+  },
+  "type-reviews": {
+    "src": "/art/type-reviews.webp",
+    "width": 1650,
+    "height": 328
+  },
+  "type-process": {
+    "src": "/art/type-process.webp",
+    "width": 1650,
+    "height": 540
+  },
+  "type-cta": {
+    "src": "/art/type-cta.webp",
+    "width": 1650,
+    "height": 507
+  },
+  "preview-modern": {
+    "src": "/art/preview-modern.webp",
+    "width": 680,
+    "height": 344
+  },
+  "preview-product": {
+    "src": "/art/preview-product.webp",
+    "width": 680,
+    "height": 510
+  },
+  "preview-landing": {
+    "src": "/art/preview-landing.webp",
+    "width": 680,
+    "height": 311
+  }
+}

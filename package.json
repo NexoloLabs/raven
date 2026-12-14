@@ -1,0 +1,33 @@
+{
+  "name": "raven-agency",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start",
+    "lint": "eslint app scripts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test scripts/collections.test.mts",
+    "qa:browser": "node scripts/browser-qa.mjs"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.9.0",
+    "eslint": "^9.39.0",
+    "eslint-config-next": "16.5.1",
+    "playwright": "^1.59.0",
+    "@axe-core/playwright": "^4.11.0"
+  }
+}
