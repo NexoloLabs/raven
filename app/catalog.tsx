@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState } from "react";
-import { availableCollection, pageWindow } from "./collections";
+import { useId, useState } from "react";
+import { availableCollection, cyclicWindow, ringIndex } from "./collections";
 import type { Category } from "./data";
 import { Icon } from "./icons";
 import { useInquiry } from "./inquiry";
@@ -12,19 +12,20 @@ function Chevron() {
 }
 export function Catalog({ records, examples }: { records: readonly Category[]; examples: readonly Category[] }) {
   const all=availableCollection(records,examples,capacity);
-  const [page,setPage]=useState(0);
-  const { current,pages,items }=pageWindow(all,page,capacity);
-  const open=useInquiry(), choicesId=useId(), first=useRef<HTMLButtonElement>(null), focusAfter=useRef(false);
-  useLayoutEffect(()=>{if(focusAfter.current){focusAfter.current=false;first.current?.focus({preventScroll:true});}},[current]);
-  function move(delta:number,keyboard:boolean){
-    const next=Math.max(0,Math.min(pages-1,current+delta));
-    if(next!==current){focusAfter.current=keyboard;setPage(next);}
+  const [index, setIndex] = useState(0);
+  const { start, items } = cyclicWindow(all, index, capacity);
+  const open = useInquiry(), choicesId = useId();
+  const canBrowse = all.length > capacity;
+  const end = start + items.length;
+  const range = end <= all.length ? `${start + 1}–${end}` : `${start + 1}–${all.length} и 1–${end - all.length}`;
+  function move(delta: number) {
+    setIndex(previous => ringIndex(previous + delta, all.length));
   }
-  return <div className="catalog" data-collection="service-categories" data-count={all.length} data-page={current+1}>
-    {pages>1&&<button type="button" className="catalog__step" data-direction="previous" aria-controls={choicesId} aria-label="Предыдущие направления" disabled={current===0} onClick={(event)=>move(-1,event.detail===0)}><Chevron/></button>}
+  return <div className="catalog" data-collection="service-categories" data-count={all.length} data-start={start}>
+    {canBrowse && <button type="button" className="catalog__step" data-direction="previous" aria-controls={choicesId} aria-label="Предыдущие направления" onClick={() => move(-1)}><Chevron/></button>}
     <div className="catalog__choices" id={choicesId}>{items.map((group,i)=>{
       const demo=group.status==="illustrative";
-      return <button type="button" className="category" aria-haspopup="dialog" aria-controls="inquiry-drawer" key={group.id} data-category={group.id} data-leading={i===0} ref={i===0?first:undefined}
+      return <button type="button" className="category" aria-haspopup="dialog" aria-controls="inquiry-drawer" key={group.id} data-category={group.id} data-leading={i===0}
         onClick={(event)=>open(event.currentTarget,demo?{workTitle:group.label}:{categoryId:group.id})}>
         <Icon name={group.icon} className="category__icon"/>
         <span className="category__text"><strong>{group.label}</strong><small>{group.detail}{demo?" · Демо":""}</small></span>
@@ -32,7 +33,7 @@ export function Catalog({ records, examples }: { records: readonly Category[]; e
         <Icon name="chevron" className="category__next"/>
       </button>;
     })}</div>
-    {pages>1&&<button type="button" className="catalog__step" data-direction="next" aria-controls={choicesId} aria-label="Следующие направления" disabled={current===pages-1} onClick={(event)=>move(1,event.detail===0)}><Chevron/></button>}
-    {pages>1&&<span className="a11y" role="status">Направления {current*capacity+1}–{Math.min((current+1)*capacity,all.length)} из {all.length}</span>}
+    {canBrowse && <button type="button" className="catalog__step" data-direction="next" aria-controls={choicesId} aria-label="Следующие направления" onClick={() => move(1)}><Chevron/></button>}
+    {canBrowse && <span className="a11y" role="status" aria-atomic="true">Направления {range} из {all.length}</span>}
   </div>;
 }

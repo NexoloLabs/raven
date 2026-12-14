@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { availableCollection, pageWindow, validPage } from "../app/collections.ts";
+import { availableCollection, cyclicWindow, pageWindow, ringIndex, validPage } from "../app/collections.ts";
 import { org, reviewFixtures, serviceCategories, serviceList, workFixtures } from "../app/data.ts";
 
 const expected = [
@@ -55,4 +55,21 @@ test("empty, short, nominal, plus one and substantial overflow pages preserve ev
     assert.equal(pageWindow(full,-2,0).items.length,Math.min(n,1));
   }
   assert.equal(validPage(1,0,4),0);
+});
+
+test("vertical catalog walks in opposite directions across one fixed ring", () => {
+  const records = entries(8);
+  assert.deepEqual(cyclicWindow(records, -1, 4).items, [records[7], ...records.slice(0,3)]);
+  assert.deepEqual(cyclicWindow(records, 1, 4).items, records.slice(1,5));
+  for (const direction of [-1, 1]) {
+    let index = 0;
+    for (let step = 1; step <= 13 * records.length; step++) {
+      index = ringIndex(index + direction, records.length);
+      assert.equal(index, ringIndex(direction * step, records.length));
+      assert.deepEqual(cyclicWindow(records, index, 4).items, [...records,...records].slice(index,index+4));
+    }
+    assert.equal(index, 0);
+  }
+  assert.deepEqual(cyclicWindow([], 8, 4).items, []);
+  assert.deepEqual(cyclicWindow(records.slice(0,2), -3, 4).items, [records[1],records[0]]);
 });

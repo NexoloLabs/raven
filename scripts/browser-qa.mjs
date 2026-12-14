@@ -11,10 +11,10 @@ import AxeBuilder from "@axe-core/playwright";
 const root=process.env.QA_URL ?? "http://127.0.0.1:3737";
 const output=process.env.QA_OUT ?? "/tmp/raven-proof";
 const shots=process.env.QA_SHOTS!=="0";
-const profiles=[[1920,1080],[1536,864],[1440,900],[1366,768],[1280,720],[1024,768],[768,1024],[430,932],[390,844],[360,740],
+const profiles=[[1920,1080],[1815,867],[1536,864],[1440,900],[1366,768],[1280,720],[1024,768],[768,1024],[430,932],[390,844],[360,740],
   [1120,730],[1119,730],[961,760],[960,760],[761,900],[760,900],[759,900],[399,700],[400,700],[401,700],[1024,620],[844,390],
   [600,820],[601,820],[602,820],[899,900],[900,899],[900,900],[900,901],[901,900]];
-const target=new Set(profiles.slice(0,10).map(d=>d.join("x")));
+const target=new Set(profiles.slice(0,11).map(d=>d.join("x")));
 const requested=process.env.QA_PROFILES?.split(",")??[];
 const runs=profiles.filter(s=>!requested.length||requested.includes(s.join("x")));
 const data=[];
@@ -132,20 +132,19 @@ try {
       const prev=page.getByRole("button",{name:"Предыдущие направления"});
       await jump("#services");
       check(await page.locator(".category").count()===4,"catalog shows four directions");
-      check(await prev.isDisabled(),"catalog back disabled initially");
+      check(await prev.isEnabled()&&await next.isEnabled(),"both cyclic directions are available at start");
       const heads=await page.locator(".category strong").allTextContents();
       const assigned=page.locator(".category").nth(2);
       const groupLabel=await assigned.locator("strong").innerText();
       await assigned.click();
       check(await drawer.isVisible(),"category opens the single existing drawer");
-      const preferred=select.locator("optgroup").first();
-      check(await preferred.getAttribute("label")===groupLabel,"active category appears first in drawer",groupLabel);
-      const service=preferred.locator("option").first();
-      const label=await service.innerText();
-      check(await select.locator("option").count()===33,"all real service options");
+      check(await select.locator("option:checked").innerText()===groupLabel,"category selected from card",groupLabel);
+      check(await select.locator("option[value]:not([value=''])").count()===8&&await select.locator("optgroup").count()===0,"only eight main directions");
       check(await select.evaluate(el=>document.activeElement===el),"open focus placed in service picker");
-      await select.selectOption(await service.getAttribute("value"));
-      check(await select.locator("option:checked").innerText()===label,"exact offer can be selected in drawer",label);
+      const choice=select.locator("option").last();
+      const label=await choice.innerText();
+      await select.selectOption(await choice.getAttribute("value"));
+      check(await select.locator("option:checked").innerText()===label,"different direction can be selected in drawer",label);
       const noMotion=await drawer.evaluate(e=>{ const cs=getComputedStyle(e);return [cs.animationName,cs.transitionDuration,...document.getAnimations().map(a=>a.playState)]});
       check(noMotion[0]==="none"&&noMotion[1]==="0s"&&noMotion.length===2,"drawer opens instant, no artistic motion",noMotion);
       check(await page.locator("html").evaluate(e=>e.classList.contains("dialog-lock")),"native modal locks background");
@@ -185,12 +184,16 @@ try {
       check(!await drawer.isVisible(),"Escape closes drawer");
       check(await assigned.evaluate(el=>document.activeElement===el),"Escape restores exact opener");
       await next.click();
-      check(await page.locator(".category").count()===4,"second page still four cards");
-      check((await page.locator(".category strong").allTextContents()).every(x=>!heads.includes(x)),"second page is distinct");
-      check(await next.isDisabled(),"catalog end disabled");
-      await save("14-catalog-second-set");
+      check(await page.locator(".category").count()===4,"cyclic window always has four cards");
+      check(JSON.stringify((await page.locator(".category strong").allTextContents()).slice(0,3))===JSON.stringify(heads.slice(1)),"one direction leaves the top when browsing down");
+      check(await next.isEnabled()&&await prev.isEnabled(),"both directions stay active");
+      await save("14-catalog-next");
       await prev.click();
       check(JSON.stringify(await page.locator(".category strong").allTextContents())===JSON.stringify(heads),"catalog reversal exact");
+      await prev.click();
+      check(JSON.stringify((await page.locator(".category strong").allTextContents()).slice(1))===JSON.stringify(heads.slice(0,3)),"previous wraps at the start");
+      await next.click();
+      check(JSON.stringify(await page.locator(".category strong").allTextContents())===JSON.stringify(heads),"reverse from wrap exact");
       check(await page.locator("#services .all-services, #services .catalog__count, #service-detail, #services .catalog__nav").count()===0,"old visible selector, count and lower lists entirely removed");
       check(await page.locator(".catalog__step").count()===2,"two vertical controls only");
       check(await page.locator(".proof-screen > #reviews, .proof-screen > #process").count()===2,"shared reviews/process scene retains both anchors");
@@ -231,6 +234,8 @@ try {
         const link=page.locator(id);
         await link.click();
         check(await drawer.isVisible(),"dialog opens from "+id);
+        check(await select.inputValue()==="","general CTA does not preselect a direction "+id);
+        check(await task.evaluate(el=>document.activeElement===el),"general CTA focuses the task "+id);
         if(id==="#contact button[aria-haspopup]" && width>760){
           const d=await drawer.boundingBox();
           const innerEdge=await page.evaluate(()=>document.documentElement.clientWidth);

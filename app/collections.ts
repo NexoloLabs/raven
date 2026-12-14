@@ -30,3 +30,14 @@ export function pageWindow<T>(records: readonly T[], page: number, capacity: num
   const current = validPage(page, records.length, size);
   return { current, pages: Math.max(1, Math.ceil(records.length / size)), items: records.slice(current * size, (current + 1) * size) };
 }
+
+export function ringIndex(index: number, length: number) {
+  return length > 0 && Number.isFinite(index) ? ((Math.trunc(index) % length) + length) % length : 0;
+}
+
+export function cyclicWindow<T>(records: readonly T[], index: number, capacity: number) {
+  const count = Math.min(records.length, Math.max(1, Math.trunc(capacity) || 1));
+  const start = ringIndex(index, records.length);
+  const items = Array.from({length: count}, (_, offset) => records[ringIndex(start + offset, records.length)]);
+  return { start, items };
+}

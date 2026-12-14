@@ -2,16 +2,16 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { FormEvent, MouseEvent, ReactNode } from "react";
-import { org, serviceCategories, serviceList } from "./data";
+import { org, serviceCategories } from "./data";
 import type { Messenger } from "./data";
 import { Icon } from "./icons";
 
-type Intent = { serviceId?: string; categoryId?: string; workTitle?: string };
+type Intent = { categoryId?: string; workTitle?: string };
 type InquiryAction = (element: HTMLElement, intent?: Intent) => void;
 const InquiryContext = createContext<InquiryAction>(() => {});
 export function useInquiry() { return useContext(InquiryContext); }
-type FormState = { serviceId: string; task: string; contact: string };
-const empty: FormState = { serviceId: "", task: "", contact: "" };
+type FormState = { categoryId: string; task: string; contact: string };
+const empty: FormState = { categoryId: "", task: "", contact: "" };
 
 export function InquiryTrigger({ children = org.primaryLabel, className = "button button--lime", arrow = true, intent, id }: {
   children?: ReactNode; className?: string; arrow?: boolean; intent?: Intent; id?: string;
@@ -23,11 +23,11 @@ export function InquiryTrigger({ children = org.primaryLabel, className = "butto
   </button>;
 }
 
-const draftFor = (form: FormState, context: string, category?: string) => {
-  const service = serviceList.find((value) => value.id === form.serviceId)?.name;
+const draftFor = (form: FormState, context: string) => {
+  const category = serviceCategories.find((group) => group.id === form.categoryId)?.label;
   return [
     org.name + ". Обращение по проекту",
-    service ? "Услуга: " + service : category ? "Направление: " + category : "",
+    category ? "Направление: " + category : "",
     context ? "Пример решения: " + context : "",
     "Задача: " + form.task.trim(),
     form.contact.trim() ? "Контакт для ответа: " + form.contact.trim() : "",
@@ -58,16 +58,12 @@ export function InquiryProvider({ children }: { children: ReactNode }) {
   const backDown = useRef(false);
   const [values, setValues] = useState<FormState>(empty);
   const [work, setWork] = useState("");
-  const [preferredCategory, setPreferredCategory] = useState("");
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<"form" | "draft">("form");
   const [validation, setValidation] = useState("");
   const [draft, setDraft] = useState("");
   const [platform, setPlatform] = useState<Messenger["id"] | null>(null);
   const [feedback, setFeedback] = useState("");
-  const category = serviceCategories.find((group) => group.id === preferredCategory);
-  const groups = category ? [category,...serviceCategories.filter((group)=>group.id!==category.id)] : serviceCategories;
-  const showCategory = category && (!values.serviceId || category.items.some((service) => service.id === values.serviceId));
 
   const start = useCallback<InquiryAction>((trigger, intent) => {
     opener.current = trigger;
@@ -77,19 +73,8 @@ export function InquiryProvider({ children }: { children: ReactNode }) {
     setPlatform(null);
     const group = serviceCategories.find((choice)=>choice.id===intent?.categoryId);
     focusService.current = Boolean(group);
-    setPreferredCategory(group?.id ?? "");
-    if (group) {
-      setValues((previous)=>({...previous, serviceId: group.items.some(item=>item.id===previous.serviceId) ? previous.serviceId : ""}));
-      setWork("");
-    } else if (intent?.serviceId && serviceList.some((service) => service.id === intent.serviceId)) {
-      setValues((previous) => ({ ...previous, serviceId: intent.serviceId! }));
-      setWork("");
-    } else if (intent?.workTitle) {
-      setValues((previous) => ({ ...previous, serviceId: "" }));
-      setWork(intent.workTitle);
-    } else {
-      setWork("");
-    }
+    setValues(previous => ({ ...previous, categoryId: group?.id ?? "" }));
+    setWork(intent?.workTitle ?? "");
     setOpen(true);
   }, []);
 
@@ -128,7 +113,7 @@ export function InquiryProvider({ children }: { children: ReactNode }) {
     }
     setValidation("");
     setFeedback("");
-    setDraft(draftFor(values, work, category?.label));
+    setDraft(draftFor(values, work));
     setPlatform(null);
     setStep("draft");
   }
@@ -177,19 +162,16 @@ export function InquiryProvider({ children }: { children: ReactNode }) {
           <button type="button" className="icon-button drawer-close" aria-label="Закрыть панель" onClick={() => setOpen(false)}><Icon name="close"/></button>
         </header>
         {step === "form" ? <form noValidate onSubmit={submit} className="inquiry-drawer__body">
-          <p>Коротко опишите, что нужно запустить или изменить. Техническое задание не обязательно.</p>
-          {showCategory && <p className="drawer-context" id="request-category">Направление: {category.label}</p>}
+          <p>Опишите задачу: что хотите запустить или улучшить и какие требования уже есть.</p>
           {work && <p className="drawer-context">Пример решения: {work}</p>}
           <div className="field">
             <label htmlFor="request-service">Услуга</label>
-            <select id="request-service" ref={serviceField} aria-describedby={showCategory ? "request-category" : undefined} value={values.serviceId} onChange={(event) => {
-              setValues({ ...values, serviceId: event.target.value });
+            <select id="request-service" ref={serviceField} value={values.categoryId} onChange={(event) => {
+              setValues({ ...values, categoryId: event.target.value });
               setWork("");
             }}>
-              <option value="">{category ? "Выберите услугу" : "Пока не выбрана"}</option>
-              {groups.map((group) => <optgroup key={group.id} label={group.label}>
-                {group.items.map((service)=><option value={service.id} key={service.id}>{service.name}</option>)}
-              </optgroup>)}
+              <option value="">Пока не выбрана</option>
+              {serviceCategories.map(group => <option key={group.id} value={group.id}>{group.label}</option>)}
             </select>
           </div>
           <div className="field">
