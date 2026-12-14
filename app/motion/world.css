@@ -1,0 +1,86 @@
+@media (prefers-reduced-motion: no-preference) {
+  #wave-hero > svg, #wave-services > svg, #wave-cta > svg {
+    opacity: var(--raven-wave-gain, 1);
+  }
+
+  /* Float the physical preview as one object, independently of its authored angle
+     and the stage transform. Card text has no separate motion channel. */
+  @media (min-width: 1000px) and (min-height: 650px) and (hover: hover) and (pointer: fine) {
+    .work__cards > .case-card {
+      translate: 0 var(--raven-card-y, 0px);
+      rotate: var(--raven-card-r, 0deg);
+      scale: var(--raven-card-z, 1);
+    }
+  }
+
+  /* The work release warms the edges of the review surfaces. No text or layout moves. */
+  .reviews .review-card {
+    box-shadow:
+      inset 0 1px 0 rgb(143 255 179 / calc(var(--raven-review-progress, 0) * .23)),
+      inset 0 12px 30px rgb(89 218 146 / calc(var(--raven-review-progress, 0) * .067)),
+      inset 0 0 18px #41b7780b;
+  }
+  .reviews .review-card:nth-child(2) {
+    box-shadow:
+      inset 0 1px 0 rgb(178 247 137 / calc(var(--raven-review-progress, 0) * .26)),
+      inset 0 12px 30px rgb(172 219 94 / calc(var(--raven-review-progress, 0) * .078));
+  }
+  .reviews .review-card:nth-child(3) {
+    box-shadow:
+      inset 0 1px 0 rgb(211 233 145 / calc(var(--raven-review-progress, 0) * .24)),
+      inset 0 12px 30px rgb(178 201 85 / calc(var(--raven-review-progress, 0) * .079));
+  }
+
+  .process-step:not(:last-child)::after {
+    background:
+      linear-gradient(90deg, #4bf6b5, #dafa71) left center / calc(100% * var(--raven-step-rule, 0)) 100% no-repeat,
+      linear-gradient(90deg, #24dd96, #c0ef52);
+    opacity: calc(.42 + .58 * var(--raven-step-rule, 0));
+  }
+  .process-step__glyph, .process-step__glyph[data-tone=lime] {
+    box-shadow:
+      inset 0 0 13px #18ec9b24,
+      0 0 15px rgb(132 245 159 / calc(.23 * var(--raven-step-ink, 0)));
+  }
+
+  .estimate {
+    background:
+      radial-gradient(ellipse at var(--raven-estimate-position, 76%) 56%, rgb(74 188 113 / calc(.12 * var(--raven-estimate-light, 0))), transparent 46%),
+      radial-gradient(ellipse at 80% 75%, #0a2b1d 0%, transparent 34%), #04150e;
+  }
+  .estimate__factors li {
+    box-shadow: inset 0 1px 0 rgb(101 226 153 / calc(.22 * var(--raven-estimate-light, 0)));
+  }
+
+  .faq__items details {
+    border-top-color: color-mix(in srgb, #33614b, #62ab82 calc(var(--raven-faq-rule, 0) * 47%));
+  }
+
+  .footer::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    pointer-events: none;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #226846 37%, #839c3c 71%, transparent);
+    opacity: var(--raven-footer-light, 0);
+  }
+}
+
+@media (min-width: 1000px) and (min-height: 650px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .scene.hero {
+    background: radial-gradient(ellipse at var(--raven-hero-light-x, 32%) 66%, #052419 0%, #031510 38%, transparent 62%),
+      linear-gradient(175deg, #010a07 10%, #031610 67%, #02120b 100%);
+  }
+  #wave-hero > svg { translate: var(--raven-hero-ribbon-x, 0px) 0; }
+  .hero__assembly {
+    rotate: var(--raven-hero-lean, 0deg);
+    transform-origin: 45% 97%;
+  }
+  /* This shadow tile starts at 92.258%; 61.25% into its height is
+     the same physical pivot as 97% in the full assembly. */
+  .hero__assembly .pose-shadow {
+    rotate: var(--raven-hero-lean-inverse, 0deg);
+    transform-origin: 45% 61.25%;
+  }
+}

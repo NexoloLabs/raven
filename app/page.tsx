@@ -2,6 +2,9 @@ import { Art, Ribbon, WirePane } from "./art";
 import { Header, Wordmark } from "./header";
 import { InquiryProvider, InquiryTrigger } from "./inquiry";
 import { Icon } from "./icons";
+import { MotionStage } from "./motion/stage";
+import { WorldMotion } from "./motion/world";
+import { RavenReadiness, RavenMotionPause } from "./motion/readiness";
 import { Catalog } from "./catalog";
 import { Reviews, WorkScene } from "./proof";
 import { estimateFactors, faq, navigation, org, reviewFixtures, reviewRecords, serviceCategories, serviceFixtures, stages, workFixtures, workRecords } from "./data";
@@ -115,7 +118,7 @@ function Contact() {
 function Footer() {
   return <footer className="footer" data-scene="footer">
     <div className="frame footer__inner">
-      <div className="footer__identity"><Wordmark/><span>{org.type}</span></div>
+      <div className="footer__identity"><Wordmark/><span>{org.type}</span><RavenMotionPause/></div>
       <nav aria-label="Разделы в подвале">{navigation.filter(([id])=>id==="services"||id==="work"||id==="contact").map(([id,label])=><a key={id} href={"#"+id}>{label}</a>)}</nav>
       <InquiryTrigger className="button button--outline footer__action">Связаться</InquiryTrigger>
     </div>
@@ -123,12 +126,16 @@ function Footer() {
 }
 export default function Home() {
   return <InquiryProvider>
+    <RavenReadiness/>
+    <WorldMotion/>
     <a className="skip" href="#main">К основному содержанию</a>
     <Header/>
     <main id="main" tabIndex={-1}>
-      <Hero/>
-      <Services/>
-      <WorkScene records={workRecords} examples={workFixtures}/>
+      <MotionStage>
+        <Hero/>
+        <Services/>
+        <WorkScene records={workRecords} examples={workFixtures}/>
+      </MotionStage>
       <div className="scene scene-fit proof-screen" data-scene-group="reviews-process">
         <Reviews records={reviewRecords} examples={reviewFixtures}/>
         <Process/>

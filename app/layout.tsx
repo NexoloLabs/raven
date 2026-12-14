@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { org } from "./data";
 import "./globals.css";
+import "./motion/interface.css";
+import "./motion/readiness.css";
 
 const golos=localFont({
   src:"./fonts/golos-text.woff2", style:"normal", weight:"400 900",

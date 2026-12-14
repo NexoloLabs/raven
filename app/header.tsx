@@ -29,7 +29,7 @@ export function Header() {
   useEffect(() => {
     if (!menu) return;
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { setMenu(false); trigger.current?.focus({preventScroll:true}); }
+      if (event.key === "Escape" && !document.documentElement.dataset.ravenDialog) { setMenu(false); trigger.current?.focus({preventScroll:true}); }
     };
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
@@ -41,11 +41,11 @@ export function Header() {
         {navigation.map(([id,label]) => <a key={id} href={"#" + id}>{label}</a>)}
       </nav>
       <InquiryTrigger className="button button--lime header-action" />
-      <button ref={trigger} type="button" aria-expanded={menu} aria-controls="mobile-menu" aria-label={menu ? "Закрыть меню" : "Открыть меню"} className="icon-button menu-button" onClick={() => setMenu(!menu)}>
+      <button ref={trigger} type="button" aria-expanded={menu} aria-controls="mobile-menu" aria-label={menu ? "Закрыть меню" : "Открыть меню"} className="icon-button menu-button" onClick={() => setMenu(previous => !previous)}>
         <Icon name={menu ? "close" : "menu"} />
       </button>
     </div>
-    <nav id="mobile-menu" className="mobile-nav" aria-label="Мобильное меню" hidden={!menu}>
+    <nav id="mobile-menu" className="mobile-nav" aria-label="Мобильное меню" inert={!menu}>
       {navigation.map(([id,label]) => <a key={id} href={"#" + id} onClick={() => setMenu(false)}>{label}<Icon name="arrow"/></a>)}
     </nav>
   </header>;

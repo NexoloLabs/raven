@@ -1,0 +1,67 @@
+/* Paint state cannot change the persistent header's measured reserve. */
+.site-header {background:rgb(2 14 10 / .84);transition:background-color 210ms ease,border-color 210ms ease}
+.site-header[data-scrolled=true],.site-header[data-menu-open=true] {background:#04150e}
+@media (max-width:760px) {
+  .site-header .mobile-nav {clip-path:inset(0 0 100%);opacity:0;visibility:hidden;pointer-events:none;
+    transition:clip-path 210ms cubic-bezier(.22,.61,.36,1),opacity 150ms ease,visibility 0s linear 210ms}
+  .site-header[data-menu-open=true] .mobile-nav {clip-path:inset(0);opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
+}
+/* Invisible intrinsic measuring copies contribute size only, not semantics.
+   Equal grid tracks keep both arrows in their original slots on every batch. */
+.catalog__choices {position:relative;grid-auto-rows:1fr}
+.catalog__measure {grid-area:1 / 1;visibility:hidden;pointer-events:none;display:grid}
+.catalog__measure > .category {grid-area:1 / 1}
+.catalog__ghost {position:absolute;inset:0;display:grid;grid-auto-rows:1fr;gap:inherit;pointer-events:none;user-select:none;z-index:1}
+.button__icon,.category__next,.catalog__step svg {transition:translate 145ms ease,color 145ms ease}
+.button,.category,.icon-button,.catalog__step::before {transition:border-color 145ms ease,background-color 145ms ease,color 145ms ease}
+@media (hover:hover) and (pointer:fine) {
+  .button:hover .button__icon,.category:hover .category__next {translate:3px 0}
+  .catalog__step[data-direction=previous]:hover svg {translate:0 -2px}
+  .catalog__step[data-direction=next]:hover svg {translate:0 2px}
+  .case-card__art {transition:scale 235ms cubic-bezier(.22,.61,.36,1)}
+  .case-card:hover .case-card__art {scale:1.045}
+}
+.button:active .button__icon,.category:active .category__next {translate:2px 0}
+
+.inquiry-drawer {translate:100% 0;transition:translate 240ms cubic-bezier(.22,.61,.36,1)}
+.inquiry-drawer[open] {translate:0}
+.inquiry-drawer::backdrop {background-color:#010a0600;transition:background-color 185ms ease}
+.inquiry-drawer[open]::backdrop {background-color:#010a06c2}
+/* Keep a closing native dialog paintable but immediately noninteractive.
+   Older browsers keep the native instant close; neither path defers focus. */
+@media (prefers-reduced-motion:no-preference) {
+  @supports (transition-behavior:allow-discrete) {
+    .inquiry-drawer {transition:translate 240ms cubic-bezier(.22,.61,.36,1),display 240ms allow-discrete,overlay 240ms allow-discrete}
+    .inquiry-drawer::backdrop {transition:background-color 185ms ease,display 240ms allow-discrete,overlay 240ms allow-discrete}
+    .inquiry-drawer:not([open]),.inquiry-drawer:not([open])::backdrop {pointer-events:none}
+  }
+}
+@starting-style {
+  .inquiry-drawer[open] {translate:100% 0}
+  .inquiry-drawer[open]::backdrop {background-color:#010a0600}
+}
+
+/* Native expanded state updates immediately; interpolate intrinsic height
+   without an arbitrary max-height or independent text transforms. */
+.faq__items summary svg,.all-records summary svg {transition:transform 190ms ease}
+@supports (interpolate-size:allow-keywords) and (transition-behavior:allow-discrete) and selector(details::details-content) {
+  .faq__items details,.all-records {interpolate-size:allow-keywords}
+  .faq__items details::details-content,.all-records::details-content {
+    block-size:0;overflow:clip;
+    transition:block-size 225ms cubic-bezier(.22,.61,.36,1),content-visibility 225ms allow-discrete
+  }
+  .faq__items details[open]::details-content,.all-records[open]::details-content {block-size:auto}
+}
+@media (prefers-reduced-motion:reduce) {
+  .site-header,.site-header .mobile-nav,.button,.button__icon,.category,.category__next,
+  .catalog__step svg,.catalog__step::before,.icon-button,.case-card__art,.inquiry-drawer,.inquiry-drawer::backdrop,
+  .faq__items summary svg,.all-records summary svg {transition:none}
+  @supports selector(details::details-content) {
+    .faq__items details::details-content,.all-records::details-content {transition:none}
+  }
+  .button:hover .button__icon,.button:active .button__icon,.category:hover .category__next,.category:active .category__next,
+  .catalog__step[data-direction=previous]:hover svg,.catalog__step[data-direction=next]:hover svg {translate:none}
+  .case-card:hover .case-card__art {scale:1}
+}
+.catalog__choices .category[data-order="0"]:not([data-leading=true]) .category__icon {color:var(--mint)}
+.catalog__choices .category[data-order="1"] .category__icon {color:var(--lime)}

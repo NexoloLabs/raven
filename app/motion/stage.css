@@ -1,0 +1,67 @@
+.raven-stage-field,
+.raven-stage-actor { display: none; }
+
+.raven-rail[data-stage-active="true"] {
+  --raven-room: calc(100svh - var(--header-h));
+  position: relative;
+  block-size: calc(var(--raven-room) + var(--raven-travel, 0px));
+  overflow-anchor: none;
+}
+.raven-rail[data-stage-active="true"] .raven-sticky {
+  position: sticky;
+  inset-block-start: var(--header-h);
+  block-size: var(--raven-room);
+  isolation: isolate;
+  overflow: clip;
+}
+.raven-rail[data-stage-active="true"] .raven-stage-field {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at calc(32% + 44% * var(--raven-hs, 0) - 7% * var(--raven-sw, 0)) calc(56% - 19% * var(--raven-hs, 0) - 13% * var(--raven-sw, 0)), #052419 0%, #031510 31%, transparent 61%),
+    linear-gradient(175deg, #010a07 10%, #031610 65%, #02120b);
+  pointer-events: none;
+}
+.raven-rail[data-stage-active="true"] .raven-stage-actor {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.raven-rail[data-stage-active="true"] .raven-sticky > .scene {
+  position: absolute;
+  inset: 0;
+  block-size: var(--raven-room);
+  min-block-size: 0;
+  background: transparent;
+  pointer-events: none;
+}
+.raven-rail[data-stage-active="true"] .raven-sticky > .scene[inert] :is(.hero__canvas, .services__stage, .work__stage, .work__below) {
+  visibility: hidden;
+}
+.raven-rail[data-stage-active="true"] .raven-sticky > .scene:not([inert]) :is(.hero__actions, .catalog, .work__below) {
+  pointer-events: auto;
+}
+.raven-rail[data-stage-active="true"] .ribbon--hero {
+  opacity: calc(1 - var(--raven-hs, 0));
+}
+.raven-rail[data-stage-active="true"] .ribbon--services {
+  opacity: calc(var(--raven-hs, 0) * (1 - var(--raven-sw, 0)));
+}
+/* Work preview windows are material surfaces, not slides of the whole panel. */
+.raven-rail[data-stage-active="true"] .raven-sticky:not([data-work-unfolded]) .work__cards .case-card {
+  --raven-case-open: clamp(0, calc((var(--raven-work-open, 1) - var(--raven-case-delay, 0)) * 2.4), 1);
+  clip-path: inset(0 calc((1 - var(--raven-case-open)) * 100%) 0 0 round 12px);
+}
+.raven-rail[data-stage-active="true"] .work__cards .case-card--0 { --raven-case-delay: .24; }
+.raven-rail[data-stage-active="true"] .work__cards .case-card--2 { --raven-case-delay: .47; }
+.raven-rail[data-stage-active="true"]:has([data-raven-replaces-poses="true"]) :is(.hero__assembly, .services__pose, .work__panda) {
+  visibility: hidden;
+}
+/* Reserve a normal-size native summary for adapted template records.
+   Open content is never constrained by the sticky viewport. */
+.raven-rail[data-stage-active="true"] .work:has(.work__below) {
+  --work-budget: calc(var(--raven-room) - 2 * var(--scene-inset) - 64px);
+}

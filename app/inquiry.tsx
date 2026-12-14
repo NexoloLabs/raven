@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent, MouseEvent, ReactNode } from "react";
 import { org, serviceCategories } from "./data";
 import type { Messenger } from "./data";
@@ -78,7 +78,7 @@ export function InquiryProvider({ children }: { children: ReactNode }) {
     setOpen(true);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = panel.current;
     if (!dialog || !open) return;
     const fixGutter=()=>dialog.style.setProperty("--modal-gutter",Math.max(0,window.innerWidth - document.querySelector("body")!.getBoundingClientRect().right)+"px");
@@ -87,15 +87,19 @@ export function InquiryProvider({ children }: { children: ReactNode }) {
     window.addEventListener("resize",fixGutter);
     const bookmark = opener.current;
     document.documentElement.classList.add("dialog-lock");
+    document.documentElement.dataset.ravenDialog = "true";
+    document.dispatchEvent(new Event("raven:dialog"));
     return () => {
       document.documentElement.classList.remove("dialog-lock");
+      delete document.documentElement.dataset.ravenDialog;
+      document.dispatchEvent(new Event("raven:dialog"));
       window.removeEventListener("resize",fixGutter);
       if (dialog.open) dialog.close();
       bookmark?.focus({ preventScroll: true });
     };
   },[open]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     if (step === "draft") statusHeading.current?.focus({preventScroll:true});
     else if (focusService.current) {
@@ -147,6 +151,7 @@ export function InquiryProvider({ children }: { children: ReactNode }) {
       onPointerDown={(event) => {
         backDown.current = event.target === event.currentTarget && outside(event as unknown as MouseEvent<HTMLDialogElement>);
       }}
+      onPointerCancel={() => { backDown.current = false; }}
       onClick={(event) => {
         if (backDown.current && event.target === event.currentTarget && outside(event)) setOpen(false);
         backDown.current = false;
@@ -190,7 +195,7 @@ export function InquiryProvider({ children }: { children: ReactNode }) {
             <input id="request-contact" type="text" maxLength={120} autoComplete="off" value={values.contact}
               onChange={(event) => setValues({ ...values, contact: event.target.value })} />
           </div>
-          <button type="submit" className="button button--lime"><span>Собрать черновик</span><Icon name="arrow"/></button>
+          <button type="submit" className="button button--lime"><span>Собрать черновик</span><Icon name="arrow" className="button__icon"/></button>
           <p className="drawer-note">Черновик останется в этой панели. Ничего не отправляется автоматически.</p>
         </form> : <div className="inquiry-drawer__body">
           <p className="drawer-note">Заявка не отправлена. Текст можно проверить и отредактировать перед копированием.</p>

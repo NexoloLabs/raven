@@ -131,10 +131,10 @@ try {
       const next=page.getByRole("button",{name:"Следующие направления"});
       const prev=page.getByRole("button",{name:"Предыдущие направления"});
       await jump("#services");
-      check(await page.locator(".category").count()===4,"catalog shows four directions");
+      check(await page.locator("button.category[data-category]").count()===4,"catalog shows four directions");
       check(await prev.isEnabled()&&await next.isEnabled(),"both cyclic directions are available at start");
-      const heads=await page.locator(".category strong").allTextContents();
-      const assigned=page.locator(".category").nth(2);
+      const heads=await page.locator("button.category[data-category] strong").allTextContents();
+      const assigned=page.locator("button.category[data-category]").nth(2);
       const groupLabel=await assigned.locator("strong").innerText();
       await assigned.click();
       check(await drawer.isVisible(),"category opens the single existing drawer");
@@ -145,8 +145,7 @@ try {
       const label=await choice.innerText();
       await select.selectOption(await choice.getAttribute("value"));
       check(await select.locator("option:checked").innerText()===label,"different direction can be selected in drawer",label);
-      const noMotion=await drawer.evaluate(e=>{ const cs=getComputedStyle(e);return [cs.animationName,cs.transitionDuration,...document.getAnimations().map(a=>a.playState)]});
-      check(noMotion[0]==="none"&&noMotion[1]==="0s"&&noMotion.length===2,"drawer opens instant, no artistic motion",noMotion);
+      check(await drawer.evaluate(e => e.open && e.contains(document.activeElement)),"drawer state and accessible focus are immediate during visual motion");
       check(await page.locator("html").evaluate(e=>e.classList.contains("dialog-lock")),"native modal locks background");
       await save("11-drawer-form");
       await drawer.getByRole("button",{name:"Собрать черновик"}).click();
@@ -181,27 +180,30 @@ try {
       await drawer.getByRole("button",{name:"Изменить поля"}).click();
       check((await task.inputValue()).startsWith("Нужен кабинет"),"back retains draft inputs");
       await page.keyboard.press("Escape");
-      check(!await drawer.isVisible(),"Escape closes drawer");
+      await drawer.waitFor({state:"hidden"});
+      check(!await drawer.isVisible(),"Escape closes and settles drawer");
       check(await assigned.evaluate(el=>document.activeElement===el),"Escape restores exact opener");
       await next.click();
-      check(await page.locator(".category").count()===4,"cyclic window always has four cards");
-      check(JSON.stringify((await page.locator(".category strong").allTextContents()).slice(0,3))===JSON.stringify(heads.slice(1)),"one direction leaves the top when browsing down");
+      check(await page.locator("button.category[data-category]").count()===4,"cyclic window always has four cards");
+      const second=await page.locator("button.category[data-category] strong").allTextContents();
+      check(second.length===4&&second.every(x=>!heads.includes(x)),"all four cards advance to the other fixed batch",second);
       check(await next.isEnabled()&&await prev.isEnabled(),"both directions stay active");
       await save("14-catalog-next");
       await prev.click();
-      check(JSON.stringify(await page.locator(".category strong").allTextContents())===JSON.stringify(heads),"catalog reversal exact");
+      check(JSON.stringify(await page.locator("button.category[data-category] strong").allTextContents())===JSON.stringify(heads),"catalog reversal exact");
       await prev.click();
-      check(JSON.stringify((await page.locator(".category strong").allTextContents()).slice(1))===JSON.stringify(heads.slice(0,3)),"previous wraps at the start");
+      check(JSON.stringify(await page.locator("button.category[data-category] strong").allTextContents())===JSON.stringify(second),"previous wraps from first into the same complete alternate batch");
       await next.click();
-      check(JSON.stringify(await page.locator(".category strong").allTextContents())===JSON.stringify(heads),"reverse from wrap exact");
+      check(JSON.stringify(await page.locator("button.category[data-category] strong").allTextContents())===JSON.stringify(heads),"reverse from wrap exact");
       check(await page.locator("#services .all-services, #services .catalog__count, #service-detail, #services .catalog__nav").count()===0,"old visible selector, count and lower lists entirely removed");
       check(await page.locator(".catalog__step").count()===2,"two vertical controls only");
       check(await page.locator(".proof-screen > #reviews, .proof-screen > #process").count()===2,"shared reviews/process scene retains both anchors");
       const questions=page.locator(".faq__items details");
       for(const q of await questions.all()){
         await q.locator("summary").click();
-        check(await q.getAttribute("open")!==null,"FAQ native summary opens");
-        check(await q.locator("p").isVisible(),"FAQ answer visible");
+        check(await q.getAttribute("open")!==null,"FAQ native summary opens immediately");
+        await q.locator("p").waitFor({state:"visible"});
+        check(await q.locator("p").isVisible(),"FAQ answer visible after intrinsic reveal begins");
         await q.locator("summary").press("Enter");
         check(await q.getAttribute("open")===null,"FAQ keyboard closes");
       }
@@ -221,6 +223,7 @@ try {
       if(width<=760){
         await firstLink.click();
         check(await firstLink.getAttribute("aria-expanded")==="true","mobile menu state");
+        await page.locator(".mobile-nav a").first().waitFor({state:"visible"});
         check(await page.locator(".mobile-nav a:visible").count()===5,"compact menu lists five lead anchors",await page.locator(".mobile-nav a:visible").count());
         await save("17-mobile-menu");
         await page.locator(".mobile-nav a").first().click();
@@ -237,12 +240,17 @@ try {
         check(await select.inputValue()==="","general CTA does not preselect a direction "+id);
         check(await task.evaluate(el=>document.activeElement===el),"general CTA focuses the task "+id);
         if(id==="#contact button[aria-haspopup]" && width>760){
+          await drawer.evaluate(async element => {
+            for (const motion of element.getAnimations()) await motion.finished.catch(() => {});
+          });
           const d=await drawer.boundingBox();
           const innerEdge=await page.evaluate(()=>document.documentElement.clientWidth);
           check(d&&d.width<width&&Math.abs(d.x+d.width-innerEdge)<2,"right drawer and usable backdrop",[d,innerEdge]);
           await page.mouse.click(10,Math.floor(height/2));
+          await drawer.waitFor({state:"hidden"});
           check(!await drawer.isVisible(),"genuine backdrop click dismisses");
         } else await close.click();
+        await drawer.waitFor({state:"hidden"});
         check(!await drawer.isVisible(),"close returns to page "+id);
         check(await link.evaluate(el=>document.activeElement===el),"restores CTA focus "+id);
       }
@@ -266,6 +274,7 @@ try {
         await hero.tap();
         check(await drawer.isVisible(),"actual touch opens");
         await close.tap();
+        await drawer.waitFor({state:"hidden"});
         check(!await drawer.isVisible(),"actual touch closes");
       }
       check(await visibleTriggers.count()>=7,"active functional triggers present");

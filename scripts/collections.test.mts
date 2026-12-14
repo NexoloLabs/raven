@@ -57,19 +57,19 @@ test("empty, short, nominal, plus one and substantial overflow pages preserve ev
   assert.equal(validPage(1,0,4),0);
 });
 
-test("vertical catalog walks in opposite directions across one fixed ring", () => {
+test("vertical catalog wraps whole fixed batches and keeps a partial adapted batch usable", () => {
   const records = entries(8);
-  assert.deepEqual(cyclicWindow(records, -1, 4).items, [records[7], ...records.slice(0,3)]);
-  assert.deepEqual(cyclicWindow(records, 1, 4).items, records.slice(1,5));
+  const size = 4;
+  const batches = Math.ceil(records.length / size);
   for (const direction of [-1, 1]) {
     let index = 0;
-    for (let step = 1; step <= 13 * records.length; step++) {
-      index = ringIndex(index + direction, records.length);
-      assert.equal(index, ringIndex(direction * step, records.length));
-      assert.deepEqual(cyclicWindow(records, index, 4).items, [...records,...records].slice(index,index+4));
+    for (let step = 1; step <= 13 * batches; step++) {
+      index = ringIndex(index + direction, batches);
+      assert.equal(index, ringIndex(direction * step, batches));
+      assert.deepEqual(cyclicWindow(records, index * size, size).items, records.slice(index * size, (index + 1) * size));
     }
     assert.equal(index, 0);
   }
   assert.deepEqual(cyclicWindow([], 8, 4).items, []);
-  assert.deepEqual(cyclicWindow(records.slice(0,2), -3, 4).items, [records[1],records[0]]);
+  assert.deepEqual(cyclicWindow(records.slice(0,5), 4, 4).items, [records[4], ...records.slice(0,3)]);
 });
